@@ -11,9 +11,10 @@ canonical action interface, with a thin adapter per robot.
 
 **Status, plainly.** The pipeline runs end to end, and I ran a 6,550-episode
 baseline evaluation on one RTX 5090 in July 2026. The cross-embodiment
-question itself is not answered yet. With the behavior-cloning (BC) baselines, at least one task in each transfer
-pair scores 0% natively, so every transfer cell is 0% and no transfer drop
-can be measured. Everything here is
+question itself is not answered yet. With the behavior-cloning (BC) baselines,
+at least one task in each transfer pair scores 0% on its own robot, so every
+transfer cell is 0% and no drop can be measured. One data-selection experiment
+is invalid ([below](#data-selection-round-1-is-invalid)). Everything here is
 simulation only; nothing ran on a physical robot.
 
 ## What I built
@@ -25,30 +26,32 @@ simulation only; nothing ran on a physical robot.
   and live joint-order checks ([docs/canonical_action_space.md](docs/canonical_action_space.md)).
 - A language stack with a train / held-out paraphrase split and disjoint
   train / unseen color sets, both enforced by tests.
-- Demonstration generation: mplib motion planning for pick_cube and
-  stack_cube, ManiSkill's published demos for PushT and PullCubeTool, and PPO experts I
-  trained for the two G1 tasks.
+- Demonstrations: my own motion-planning runs (mplib) for pick_cube,
+  stack_cube and pull_tool, ManiSkill's published demos for push_t, and PPO
+  experts I trained for the two G1 tasks. Those experts are weak:
+  about 7% of their attempts succeeded, and only those were kept.
 - One BC policy network for all bodies (optional action chunking), a
   CleanRL-style PPO trainer, an evaluation matrix with 95% Wilson
   confidence intervals, a failure taxonomy, and a data-selection
   ("flywheel") module.
 - 198 tests: 193 run without the simulator, 5 need ManiSkill. GitHub
-  Actions runs a pure-unit subset.
+  Actions runs 188 of them.
 
 ## Results (simulation, BC baselines)
 
 Native success, 3 seeds x 100 episodes = 300 episodes per cell, 95% Wilson
-CI. Source: [reports/summary.md](reports/summary.md),
+CI. "Canonical" is the standard wording of the instruction, "held-out" uses
+synonyms that never appear in training. Source: [reports/summary.md](reports/summary.md),
 [reports/failures.md](reports/failures.md).
 
-| Task | Body | Canonical instruction | Held-out paraphrase |
-|---|---|---:|---:|
-| push_t | Panda + stick | 45% [39, 51] | 46% [41, 52] |
-| transport_box | G1 | 17% [13, 21] | 21% [17, 26] |
-| pull_tool | Panda | 2% [1, 5] | 0% [0, 2] |
-| pick_cube | Panda | 0% [0, 1] | 0% [0, 1] |
-| stack_cube | Panda | 0% [0, 1] | 0% [0, 1] |
-| apple_bowl | G1 | 0% [0, 1] | 0% [0, 1] |
+| Task (body) | Canonical | Held-out |
+|---|---|---|
+| push_t (Panda + stick) | 45% [39, 51] | 46% [41, 52] |
+| transport_box (G1) | 17% [13, 21] | 21% [17, 26] |
+| pull_tool (Panda) | 2% [1, 5] | 0% [0, 2] |
+| pick_cube (Panda) | 0% [0, 1] | 0% [0, 1] |
+| stack_cube (Panda) | 0% [0, 1] | 0% [0, 1] |
+| apple_bowl (G1) | 0% [0, 1] | 0% [0, 1] |
 
 - Cross-embodiment transfer (pick_cube <-> apple_bowl, stack_cube <->
   transport_box, both directions): 0% in all cells (150 episodes per BC
@@ -56,7 +59,9 @@ CI. Source: [reports/summary.md](reports/summary.md),
   ([reports/transfer_matrix.md](reports/transfer_matrix.md)). Because one
   side of each pair is already 0% natively, this says nothing yet about
   transfer.
-- Held-out paraphrases did not lower success on the two tasks that work.
+- Held-out paraphrases did not lower success on the two tasks that work. That
+  is weak evidence: each of those policies learned a single task with a fixed
+  goal, so it can succeed without reading the instruction.
 - PPO fine-tuning from the BC policies (pick, stack, apple_bowl; 1 seed)
   stayed at 0%.
 
@@ -67,10 +72,8 @@ adapter and environment succeeded 5 of 5 times, so the interface and data
 are not the cause. Instrumented rollouts reach within 2-3 cm of the cube and
 close the gripper, but do not complete the grasp.
 
-I then tried single-seed probes of 25-50 episodes each. At this size, 4%
-means 1 success in 25 episodes.
-
-<img src="docs/media/pick_scaling.png" width="520" alt="pick_cube success vs number of demonstrations for single-step and chunked BC"/>
+I then tried single-seed probes of 20-50 episodes each. At this size, 4%
+means 1 success in 25 episodes, too few to show a trend.
 
 | Change (pick_cube probe) | Success |
 |---|---:|
@@ -82,12 +85,14 @@ means 1 success in 25 episodes.
 | k=8 plus gripper binarization or receding horizon | 4% |
 | ResNet-18 encoder | 0% (overfits) |
 | 10,000 demos, k=8 | 2% |
-| dense-reward visual PPO fine-tune | 0.1% (training success at 460k steps; run stopped) |
+| dense-reward visual PPO fine-tune | 0.1% (training success at 460k steps) |
 
-Rerun at 3 seeds x 100 episodes, the k=8 / 2,000-demo recipe gave
-pick_cube 0.2% and stack_cube 0.1%, so the 4% probe did not replicate. The
-same recipe raised pull_tool from 1.3% (mean of canonical and held-out) to 14.7% (held-out paraphrase 15.3%).
-These chunked-BC numbers come from
+Rerun at 3 seeds x 100 episodes per cell, the k=8 / 2,000-demo recipe gave
+pick_cube 0.2% and stack_cube 0.1%, so the 4% probe did not replicate. With the
+same recipe, pull_tool went from 1.3% to 14.7% (both wordings together, 600
+episodes). Two things changed there at once: action chunking, and ten times the
+demonstrations (200 to 2,000). No run separates them, so I can't say which one
+helped. These numbers come from
 [reports/phase_b_campaign_report.md](reports/phase_b_campaign_report.md)
 section 4b; their per-episode CSV is not committed.
 
@@ -96,22 +101,38 @@ head), more data and different execution strategies did not fix
 grasp-critical tasks. Sequence models such as ACT or diffusion policies are
 the obvious next baseline. I have not tried them.
 
-## Data-selection round 1
+## Data-selection round 1 is invalid
 
-One round comparing failure-targeted vs random collection of 50 extra
-episodes. Result: no difference (+0.11 vs -0.28 points, inside the noise).
-A methods lesson came out of it: comparing a single-seed arm against a
-pooled 3-seed baseline produced false swings of 5-9 points; seed-matched
-comparison removed them. Details in the campaign report, section 4.
+The round compared two ways to choose 50 extra demonstrations: from the tasks
+that failed most, or at random. It cannot answer that, because most of the extra
+demonstrations were not new.
+
+- **Cause.** [`round1_driver.sh`](scripts/campaign/round1_driver.sh) calls the
+  motion-planning collector without a seed. It fell back to seed 0, the seed of
+  the original demonstrations, and produced the same ones again.
+- **Size.** 40 of the 50 targeted demonstrations (pick 20, stack 20) and 30 of the
+  50 random ones (pick 14, stack 12, pull 4) are exact copies of demonstrations
+  that were already in the training set.
+- **Why no check caught it.** The validator looks for repeated episode IDs, and
+  the ID is made from the file's path, not from the content.
+
+So the measured differences (+0.11 and -0.28 points) say nothing about how to
+choose data, or about whether more data helps. The collector and the validator
+are not fixed yet: pass a `--seed` of your own for every collection run. The sets
+with 2,000 and 10,000 demonstrations used other seeds and are not affected.
+
+One lesson from the round still holds. Comparing one training seed against the
+average of three gave false swings of 5-9 points on tasks where the policy had
+not changed. Comparing the same seed on both sides removed them.
 
 ## Engineering problems found and fixed
 
 Details in [reports/phase_b_campaign_report.md](reports/phase_b_campaign_report.md)
 and [reports/b0_linux_prep_report.md](reports/b0_linux_prep_report.md).
 
-1. Evaluation time limits were shorter than the demonstrations (50-step
-   caps vs 66-105-step demos). Reset to the demo-length 95th percentile plus a
-   margin and re-ran the whole matrix.
+1. Evaluation time limits were shorter than the demonstrations. pick_cube
+   stopped after 50 steps, and its demos need 59 to 105. Reset to the
+   demo-length 95th percentile plus a margin and re-ran the whole matrix.
 2. PhysX GPU collision memory demand grew as the policy learned contact
    (8M to 150M bytes); the 4M default silently dropped contacts at 2,048
    envs.
@@ -127,17 +148,45 @@ and [reports/b0_linux_prep_report.md](reports/b0_linux_prep_report.md).
 ## What is and is not in this repo
 
 Committed: all code, configs, tests, aggregated result tables in
-[reports/](reports/), the two campaign reports, and the scaling figure.
+[reports/](reports/), and the two campaign reports.
 Not committed: per-episode CSVs, demonstrations, checkpoints, run logs,
 artifact packs, and rollout videos (the video index in
 `artifacts/videos/` lists files that are not in the repo).
 The numbers above can be checked against the committed tables, but not
 re-derived from raw data without re-running.
 
+The reports are kept as they were generated in July 2026. This README replaces
+them in four places:
+
+- [phase_b_campaign_report.md](reports/phase_b_campaign_report.md), section 3.1,
+  gives 66 to 105 steps for the pick_cube demonstrations. The shortest has 59.
+- The same report, section 4: the round is invalid, and so is the conclusion that
+  more data was not the limit.
+- The same report, section 4b, calls the scaling curve flat. The figure behind
+  that, `docs/media/pick_scaling.png`, rests on one success in 25 episodes and one
+  in 50, and its "k=8, 200 demos" point was a k=16 run. The probes had 20 to 50
+  episodes, not 25 to 50.
+- [transfer_matrix.md](reports/transfer_matrix.md) shows no native episodes for
+  the policies trained on the G1. They exist (300 per task, in
+  [summary.md](reports/summary.md)); the table's join looks for the wrong label.
+
+The commit hashes cited in the reports do not exist in this repo's history.
+
 ## Running it
 
+Tests only, with Python 3.11 (the version CI uses). No GPU and no simulator:
+
 ```bash
-# Linux + NVIDIA (tested on RTX 5090 / CUDA 12.8)
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install numpy pyyaml pandas tabulate h5py pytest matplotlib imageio
+pip install -e . --no-deps
+pytest --ignore=tests/test_env_smoke.py     # 193 tests
+```
+
+Everything:
+
+```bash
+# Linux + NVIDIA RTX 50-series (tested on RTX 5090 / CUDA 12.8). Stops on other GPUs.
 ./scripts/setup_linux.sh        # uv env, CUDA/Vulkan checks, sim FPS bench
 make smoke                      # full pipeline check (~10 min)
 make phase-b-help               # ordered training runbook
@@ -182,7 +231,10 @@ reports/           campaign reports and generated result tables
 - Transfer pairs are analogous tasks, not identical ones, and there are
   only two embodiments.
 - Baselines are single-frame BC at 128 px with a closed vocabulary.
-- The pick_cube intervention probes are single-seed and 25-50 episodes.
+- The pick_cube intervention probes are single-seed and 20-50 episodes.
+- The confidence intervals pool three training seeds as if all 300 episodes were
+  independent. The seeds differ more than that: transport_box scored 9.5%, 21.0%
+  and 26.0% with the three seeds (200 episodes each, both wordings).
 - Raw per-episode data and checkpoints are not in the repo.
 
 ## Credits
