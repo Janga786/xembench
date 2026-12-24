@@ -95,8 +95,9 @@ existing synthetic rails. `make flywheel-mac-check` green; toy data only —
 - [x] both arms collected with round-0 generators (baseline files
       protected), validated before training; 9 arm-isolated BC retrains
 - [x] full 6-task matrix per arm; per-cell comparison vs round 0 —
-      **informative null at this budget** (overall Δ +0.11 / −0.28 pts,
-      inside CIs); seed-matched comparison established as the standard
+      **invalid**: most of the added demonstrations were copies of round-0 ones
+      ([README](../README.md#data-selection-round-1-is-invalid)). Overall
+      Δ +0.11 / −0.28 pts; seed-matched comparison established as the standard
       after pooled-vs-single-seed produced ±5–9 pt phantom swings
 - [x] first non-synthetic flywheel pack
       (`artifacts/releases/flywheel_round1`) with filled per-arm model

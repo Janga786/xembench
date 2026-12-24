@@ -1,7 +1,9 @@
-# Flywheel experiments — the MVP design (planned, not run)
+# Flywheel experiments — the MVP design
 
-**No experiment below has been executed. This page fixes the design now so
-the Linux runs cannot drift into post-hoc storytelling.**
+**This page fixed the design before any run. Two arms, random and
+failure-targeted, were run on 9 July 2026, and that round is invalid
+([README](../README.md#data-selection-round-1-is-invalid)). The other arms have
+not been run.**
 
 ## Hypothesis
 

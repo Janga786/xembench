@@ -2,8 +2,8 @@
 
 Two CSVs are produced by evaluation (`xembench.eval.matrix` via
 `python -m xembench.scripts.evaluate`); all analysis tooling
-(`xembench.analysis`) consumes them. **No benchmark numbers exist yet** —
-Phase B produces them; everything here defines how they will be computed.
+(`xembench.analysis`) consumes them. This page defines how the numbers in
+[reports/](../reports/) are computed.
 
 ## Aggregate CSV — `data/results/eval.csv` (one row per eval cell)
 

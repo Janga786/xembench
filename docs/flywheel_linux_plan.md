@@ -51,7 +51,9 @@ from the balanced fallback — still a valid experiment; richer labels
 Run the generated `artifacts/flywheel/plans/round1_linux_commands.sh`
 collection section for the targeted arm; collect the same episode COUNT
 uniformly at random (same generators, unconstrained conditions) for the
-random arm. **Gate:** `validate_dataset --deep-h5` clean on both new
+random arm. The generated motion-planning commands carry no seed. Add a `--seed`
+that no earlier collection used, or the demonstrations will be copies of the
+round-0 ones. **Gate:** `validate_dataset --deep-h5` clean on both new
 datasets.
 
 ### F3. Train the arms — hours · LINUX-ONLY
