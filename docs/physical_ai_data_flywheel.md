@@ -7,10 +7,12 @@ manipulation, built on xembench.**
 7,752-record dataset index, deep validation (zero criticals), 180
 candidates from 6,155 real eval failures, failure-targeted vs random arms
 at an equal 50-episode budget, arm-isolated retraining, and per-cell
-CI-gated comparison — ran end to end on the RTX 5090. Result: an
-informative null at this budget, plus a methodology finding (seed-matched
-baselines are mandatory; pooled comparisons fabricate ±5–9 pt swings).
-Round-1 pack: `artifacts/releases/flywheel_round1`; full account in
+CI-gated comparison — ran end to end on the RTX 5090. **The comparison is
+invalid:** 40 of the 50 targeted demonstrations and 30 of the 50 random ones were
+copies of round-0 demonstrations, because the collector ran without a seed. The
+[README](../README.md#data-selection-round-1-is-invalid) explains it. One
+methodology finding still holds (seed-matched baselines are mandatory; pooled
+comparisons fabricate ±5–9 pt swings). Original account:
 [../reports/phase_b_campaign_report.md](../reports/phase_b_campaign_report.md) §4.
 
 ## What it is

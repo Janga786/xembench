@@ -34,7 +34,7 @@ tasks:
     camera: base_camera
     max_steps: 300                 # demo p95 = 284; stock env registers 100,
                                    # so envs are created with this override
-    demo_source: hf_replay
+    demo_source: motion_planning
     slots: {color: blue, object: cube}
   apple_bowl_g1:
     env_id: UnitreeG1PlaceAppleInBowl-v1
