@@ -156,8 +156,9 @@ Committed: all code, configs, tests, aggregated result tables in
 Not committed: per-episode CSVs, demonstrations, checkpoints, run logs,
 artifact packs, and rollout videos (the video index in
 `artifacts/videos/` lists files that are not in the repo).
-The numbers above can be checked against the committed tables, but not
-re-derived from raw data without re-running.
+The result tables above can be checked against the committed reports, but not
+re-derived from raw data without re-running. The copy counts, the 59-step minimum
+and the scores per seed come from local files that are not in the repo.
 
 The reports are kept as they were generated in July 2026. This README replaces
 them in four places:
