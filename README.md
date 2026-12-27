@@ -9,13 +9,17 @@ moved from one robot body to another: a Franka Panda arm and the upper body
 of a Unitree G1 humanoid, both in ManiSkill3. Both bodies share one 21-dim
 canonical action interface, with a thin adapter per robot.
 
-**Status, plainly.** The pipeline runs end to end, and I ran a 6,550-episode
-baseline evaluation on one RTX 5090 in July 2026. The cross-embodiment
-question itself is not answered yet. With the behavior-cloning (BC) baselines,
-at least one task in each transfer pair scores 0% on its own robot, so every
-transfer cell is 0% and no drop can be measured. One data-selection experiment
-is invalid ([below](#data-selection-round-1-is-invalid)). Everything here is
-simulation only; nothing ran on a physical robot.
+**Status**
+
+- **Runs:** the whole pipeline, with a 6,550-episode baseline evaluation on one
+  RTX 5090 in July 2026. Simulation only.
+- **Best result:** behavior cloning (BC) solves push_t in 45% of 300 episodes.
+  Three of the six tasks are at 0% ([table](#results-simulation-bc-baselines)).
+- **Not answered yet:** the cross-embodiment question. At least one task in each
+  transfer pair scores 0% on its own robot, so every transfer cell is 0% and no
+  drop can be measured.
+- **Invalid:** one data-selection experiment
+  ([why](#data-selection-round-1-is-invalid)).
 
 ## What I built
 
