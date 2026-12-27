@@ -9,6 +9,12 @@ moved from one robot body to another: a Franka Panda arm and the upper body
 of a Unitree G1 humanoid, both in ManiSkill3. Both bodies share one 21-dim
 canonical action interface, with a thin adapter per robot.
 
+<p align="center">
+<img src="docs/media/task_scenes.jpg" width="75%" alt="Six simulated scenes: a robot arm above small cubes and blocks on a table, a T-shaped block, and a humanoid's hands reaching toward a bin and a block">
+</p>
+
+*Simulated scenes from the benchmark.*
+
 **Status**
 
 - **Runs:** the whole pipeline, with a 6,550-episode baseline evaluation on one
